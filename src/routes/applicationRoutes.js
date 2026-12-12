@@ -1,44 +1,37 @@
 
 const express = require("express");
 const router = express.Router();
+const fs = require("fs");
+const path = require("path");
 
-const applications = [
-    {
-        application_id: "APP001",
-        job_role: "Frontend Developer",
-        status: "Applied",
-        submitted_date: "2026-12-01",
-        reviewer_role: "HR"
-    },
-    {
-        application_id: "APP002",
-        job_role: "Backend Developer",
-        status: "Under Review",
-        submitted_date: "2026-12-02",
-        reviewer_role: "Technical Reviewer"
-    },
-    {
-        application_id: "APP003",
-        job_role: "Full Stack Developer",
-        status: "Interview",
-        submitted_date: "2026-12-03",
-        reviewer_role: "HR"
-    },
-    {
-        application_id: "APP004",
-        job_role: "Java Developer",
-        status: "Rejected",
-        submitted_date: "2026-12-04",
-        reviewer_role: "Technical Reviewer"
-    },
-    {
-        application_id: "APP005",
-        job_role: "UI Developer",
-        status: "Selected",
-        submitted_date: "2026-12-05",
-        reviewer_role: "HR"
-    }
-];
+const csvFilePath = path.join(__dirname, "../data/practice-data.csv");
+
+function readApplications() {
+    const data = fs.readFileSync(csvFilePath, "utf8").trim().split(/\r?\n/);
+
+    return data.slice(1).filter(line => line.trim() !== "").map(line => {
+        const values = line.split(",");
+
+        return {
+            application_id: values[0],
+            job_role: values[1],
+            status: values[2],
+            submitted_date: values[3],
+            reviewer_role: values[4]
+        };
+    });
+}
+function saveApplication(application) {
+    const row = [
+        application.application_id,
+        application.job_role,
+        application.status,
+        application.submitted_date,
+        application.reviewer_role
+    ].join(",") + "\n";
+
+    fs.appendFileSync(csvFilePath, row);
+}
 
 const allowedStatuses = [
     "Applied",
@@ -51,6 +44,7 @@ const allowedStatuses = [
 // 1. Create application
 router.post("/", (req, res) => {
     const { application_id, job_role, status, submitted_date, reviewer_role } = req.body;
+    const applications = readApplications();
 
     if (!application_id || !job_role || !status || !submitted_date || !reviewer_role) {
         return res.status(400).json({
@@ -78,18 +72,21 @@ router.post("/", (req, res) => {
         reviewer_role
     };
 
-    applications.push(newApplication);
+    saveApplication(newApplication);
 
     res.status(201).json(newApplication);
 });
 
 // 2. List applications
 router.get("/", (req, res) => {
+    const applications = readApplications();
     res.json(applications);
 });
 
 // 3. Get application status
 router.get("/:id/status", (req, res) => {
+    const applications = readApplications();
+
     const application = applications.find(
         app => app.application_id === req.params.id
     );
